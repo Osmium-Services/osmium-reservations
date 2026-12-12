@@ -36,6 +36,7 @@ class ReservationsDbTest extends DatabaseTestCase
         return (new ReservationTable($this->db))->create(name: $name, seats: $seats, enabled: $enabled, sortOrder: 0);
     }
 
+    /** @return array<string, mixed> */
     private function request(int $partySize = 2, ?int $tableId = null, string $email = 'pat@example.com'): array
     {
         return ['partySize' => $partySize, 'tableId' => $tableId, 'name' => 'Pat', 'email' => $email, 'phone' => null, 'notes' => null];

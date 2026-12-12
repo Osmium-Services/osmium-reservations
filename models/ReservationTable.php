@@ -20,6 +20,7 @@ class ReservationTable extends Model
         parent::__construct(database: $database, tableName: 'reservation_tables');
     }
 
+    /** @return list<array<string, mixed>> */
     public function listAll(): array
     {
         $this->database->query($this->loadSqlFile('reservation-table-list.sql'));
@@ -33,6 +34,7 @@ class ReservationTable extends Model
         return \array_values(\array_filter($this->listAll(), static fn(array $row): bool => (bool) $row['enabled']));
     }
 
+    /** @return array<string, mixed>|null */
     public function get(int $id): ?array
     {
         $this->database->query($this->loadSqlFile('reservation-table-get.sql'));

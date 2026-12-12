@@ -32,6 +32,7 @@ class ReservationMail
      *
      * @param list<string> $times H:i
      * @return array{subject: string, html: string}
+     * @param array<string, mixed> $reservation
      */
     public static function options(array $reservation, string $siteName, array $times, string $phone): array
     {
@@ -53,6 +54,7 @@ class ReservationMail
 
     /**
      * @return array{subject: string, html: string}
+     * @param array<string, mixed> $reservation
      */
     public static function confirmed(array $reservation, string $siteName, string $icsUrl, string $googleUrl): array
     {
@@ -70,6 +72,7 @@ class ReservationMail
 
     /**
      * @return array{subject: string, html: string}
+     * @param array<string, mixed> $reservation
      */
     public static function changed(array $reservation, string $siteName, string $icsUrl, string $googleUrl): array
     {
@@ -87,6 +90,7 @@ class ReservationMail
 
     /**
      * @return array{subject: string, html: string}
+     * @param array<string, mixed> $reservation
      */
     public static function declined(array $reservation, string $siteName, string $message = '', string $phone = ''): array
     {
@@ -105,6 +109,7 @@ class ReservationMail
 
     /**
      * @return array{subject: string, html: string}
+     * @param array<string, mixed> $reservation
      */
     public static function cancelled(array $reservation, string $siteName, string $message = '', string $phone = ''): array
     {
@@ -124,6 +129,7 @@ class ReservationMail
      * The note to the business when a request arrives
      *
      * @return array{subject: string, html: string}
+     * @param array<string, mixed> $reservation
      */
     public static function requestForTeam(array $reservation, string $siteName, string $adminUrl): array
     {
@@ -143,7 +149,11 @@ class ReservationMail
         );
     }
 
-    /** The text message for a changed time: short, plain, and never the dining time or table */
+    /**
+     * The text message for a changed time: short, plain, and never the dining time or table
+     *
+     * @param array<string, mixed> $reservation
+     */
     public static function changedText(array $reservation, string $siteName): string
     {
         $people = (int) $reservation['party_size'];
@@ -152,18 +162,27 @@ class ReservationMail
         return 'Your table at ' . $siteName . ' is now ' . $when . ' for ' . $people . ($people === 1 ? ' person' : ' people') . '. Please call us if that does not suit.';
     }
 
-    /** The one-line summary used as a calendar event's title */
+    /**
+     * The one-line summary used as a calendar event's title
+     *
+     * @param array<string, mixed> $reservation
+     */
     public static function eventTitle(array $reservation, string $siteName): string
     {
         return 'Table at ' . $siteName;
     }
 
-    /** "Friday 6 November 2026 at 19:30": the time the table is free again is never shown */
+    /**
+     * "Friday 6 November 2026 at 19:30": the time the table is free again is never shown
+     *
+     * @param array<string, mixed> $reservation
+     */
     public static function when(array $reservation): string
     {
         return (new \DateTimeImmutable($reservation['starts_at']))->format('l j F Y \a\t H:i');
     }
 
+    /** @param array<string, mixed> $reservation */
     private static function details(array $reservation): string
     {
         $people = (int) $reservation['party_size'];

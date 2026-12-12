@@ -25,7 +25,11 @@ class ReservationLogicTest extends TestCase
     // A Monday morning
     private const NOW = '2026-11-02 08:00:00';
 
-    /** Open Monday to Saturday 12:00 to 21:00 with a break from 14:30 to 18:00 on Mondays; closed Sundays */
+    /**
+     * Open Monday to Saturday 12:00 to 21:00 with a break from 14:30 to 18:00 on Mondays; closed Sundays
+     *
+     * @return array<string, mixed>
+     */
     private function config(): array
     {
         $day = ['open' => '12:00', 'close' => '21:00', 'breakStart' => null, 'breakEnd' => null];
@@ -34,6 +38,10 @@ class ReservationLogicTest extends TestCase
         return ReservationConfig::defaults() + ['hours' => [1 => $monday, 2 => $day, 3 => $day, 4 => $day, 5 => $day, 6 => $day, 7 => null]];
     }
 
+    /**
+     * @param array<string, mixed>|null $config
+     * @return array<string, mixed>
+     */
     private function slot(string $date, string $time, ?array $config = null): array
     {
         return ReservationRules::slot(config: $config ?? $this->config(), date: $date, time: $time, now: new \DateTimeImmutable(self::NOW));

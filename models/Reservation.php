@@ -21,12 +21,17 @@ class Reservation extends Model
         parent::__construct(database: $database, tableName: 'reservations');
     }
 
-    /** Every reservation not in the bin, requests first, then newest time first, with its table */
+    /**
+     * Every reservation not in the bin, requests first, then newest time first, with its table
+     *
+     * @return list<array<string, mixed>>
+     */
     public function listAll(): array
     {
         return $this->rows('reservation-list.sql');
     }
 
+    /** @return list<array<string, mixed>> */
     public function listDeleted(): array
     {
         return $this->rows('reservation-list-deleted.sql');
@@ -40,11 +45,13 @@ class Reservation extends Model
         return (int) ($row['total'] ?? 0);
     }
 
+    /** @return array<string, mixed>|null */
     public function get(int $id): ?array
     {
         return $this->one(file: 'reservation-get.sql', param: ':id', value: $id);
     }
 
+    /** @return array<string, mixed>|null */
     public function getByReference(string $reference): ?array
     {
         return $this->one(file: 'reservation-get-by-reference.sql', param: ':reference', value: $reference);
@@ -100,6 +107,7 @@ class Reservation extends Model
      * Each service keeps to its own key, so one can never overwrite another's.
      *
      * @return array<string, mixed>
+     * @param array<string, mixed> $reservation
      */
     public static function externalRefs(array $reservation): array
     {
@@ -141,7 +149,11 @@ class Reservation extends Model
         return $result ?: null;
     }
 
-    /** The earliest reservation holding this table (waiting, confirmed or arrived) that overlaps the time, other than the reservation itself */
+    /**
+     * The earliest reservation holding this table (waiting, confirmed or arrived) that overlaps the time, other than the reservation itself
+     *
+     * @return array<string, mixed>|null
+     */
     public function findOverlap(int $excludeId, int $tableId, string $startsAt, string $endsAt, int $turnaroundMinutes = 0): ?array
     {
         $held = $this->held(startsAt: $startsAt, endsAt: $endsAt, turnaroundMinutes: $turnaroundMinutes);
@@ -232,6 +244,7 @@ class Reservation extends Model
         return $reference;
     }
 
+    /** @return list<array<string, mixed>> */
     private function rows(string $file): array
     {
         $this->database->query($this->loadSqlFile($file));
@@ -239,6 +252,7 @@ class Reservation extends Model
         return $this->database->resultset();
     }
 
+    /** @return array<string, mixed>|null */
     private function one(string $file, string $param, int|string $value): ?array
     {
         $this->database->query($this->loadSqlFile($file));

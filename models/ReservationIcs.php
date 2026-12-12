@@ -42,7 +42,11 @@ class ReservationIcs
         return \implode("\r\n", \array_map(self::fold(...), $lines)) . "\r\n";
     }
 
-    /** A link that opens Google Calendar with the event filled in, ready to save: no API and no sign-in on our side */
+    /**
+     * A link that opens Google Calendar with the event filled in, ready to save: no API and no sign-in on our side
+     *
+     * @param array<string, mixed> $reservation
+     */
     public static function googleLink(array $reservation, string $summary, string $description, \DateTimeZone $zone): string
     {
         $query = \http_build_query([

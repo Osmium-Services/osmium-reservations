@@ -58,6 +58,7 @@ class ReservationRules
      *
      * @return array{startsAt: string, endsAt: string}
      * @throws \InvalidArgumentException
+     * @param array<string, mixed> $config
      */
     public static function staffSlot(array $config, \DateTimeImmutable $start): array
     {

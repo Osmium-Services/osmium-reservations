@@ -31,6 +31,7 @@ class ReservationDesk
      *
      * @return string the notice to show the customer
      * @throws \InvalidArgumentException a message fit for the customer
+     * @param array<string, mixed> $request
      */
     public function acceptRequest(array $request, \DateTimeImmutable $now): string
     {
@@ -71,7 +72,11 @@ class ReservationDesk
         return $auto ? 'Thanks, your table is booked. We have emailed you the details.' : 'Thanks, your request has been sent. We will confirm it by email.';
     }
 
-    /** Confirming gives the reservation a table: the one chosen, the one it was already put on, or else the smallest free one that fits */
+    /**
+     * Confirming gives the reservation a table: the one chosen, the one it was already put on, or else the smallest free one that fits
+     *
+     * @return array<string, mixed>
+     */
     public function confirm(int $id, int $tableId): array
     {
         $model = new Reservation($this->osmium->dataSource);
@@ -88,7 +93,11 @@ class ReservationDesk
         return ['success' => true, 'id' => $id];
     }
 
-    /** The party has arrived: the table is theirs, so the booking can no longer be moved or cancelled. Nobody is emailed. */
+    /**
+     * The party has arrived: the table is theirs, so the booking can no longer be moved or cancelled. Nobody is emailed.
+     *
+     * @return array<string, mixed>
+     */
     public function seat(int $id): array
     {
         $model = new Reservation($this->osmium->dataSource);
@@ -100,6 +109,7 @@ class ReservationDesk
         return ['success' => true, 'id' => $id];
     }
 
+    /** @return array<string, mixed> */
     public function decline(int $id, string $message): array
     {
         $model = new Reservation($this->osmium->dataSource);
@@ -112,6 +122,7 @@ class ReservationDesk
         return ['success' => true, 'id' => $id];
     }
 
+    /** @return array<string, mixed> */
     public function cancel(int $id, string $message): array
     {
         $model = new Reservation($this->osmium->dataSource);
@@ -127,6 +138,9 @@ class ReservationDesk
     /**
      * A reservation made for a customer who rang or called in: confirmed at once (and emailed, when there is an
      * address). Opening hours, breaks and clashes still apply; the notice and how-far-ahead limits are for the website.
+     *
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
      */
     public function createByStaff(array $input): array
     {
@@ -166,6 +180,10 @@ class ReservationDesk
         return ['success' => true, 'id' => $created['id']];
     }
 
+    /**
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
     public function reschedule(int $id, array $input): array
     {
         $model = new Reservation($this->osmium->dataSource);
@@ -211,6 +229,7 @@ class ReservationDesk
 
     /**
      * @param list<string> $allowed
+     * @return array<string, mixed>
      */
     private function findOpen(Reservation $model, int $id, array $allowed, string $verb): array
     {
@@ -224,6 +243,7 @@ class ReservationDesk
         return $reservation;
     }
 
+    /** @param array<string, mixed> $input */
     private function validPartySize(array $input): int
     {
         $partySize = (int) ($input['party_size'] ?? 0);
@@ -233,6 +253,7 @@ class ReservationDesk
         return $partySize;
     }
 
+    /** @param array<string, mixed> $input */
     private function validStart(array $input): \DateTimeImmutable
     {
         $start = \DateTimeImmutable::createFromFormat('!Y-m-d H:i', \trim((string) ($input['date'] ?? '')) . ' ' . \trim((string) ($input['time'] ?? '')));
@@ -246,11 +267,9 @@ class ReservationDesk
      * else the smallest free one that fits.
      *
      * @param array<string, mixed>|null $reservation the reservation being moved, which never clashes with itself
+     * @param bool $keepIfFree a waiting request that has been moved: stay on its table if that is still free, else take another
      * @return array<string, mixed>
      * @throws \InvalidArgumentException
-     */
-    /**
-     * @param bool $keepIfFree a waiting request that has been moved: stay on its table if that is still free, else take another
      */
     private function tableFor(Reservation $model, ?array $reservation, int $tableId, int $partySize, string $startsAt, string $endsAt, bool $keepIfFree = false): array
     {

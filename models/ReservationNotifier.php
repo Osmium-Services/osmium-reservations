@@ -22,6 +22,7 @@ class ReservationNotifier
 
     /**
      * @param bool $tellCustomer false when the customer is told something else straight away (booked, or other times offered)
+     * @param array<string, mixed> $reservation
      */
     public function requested(array $reservation, bool $tellCustomer = true): void
     {
@@ -39,6 +40,7 @@ class ReservationNotifier
 
     /**
      * @param list<string> $times the free times to offer, H:i
+     * @param array<string, mixed> $reservation
      */
     public function options(array $reservation, array $times): void
     {
@@ -46,6 +48,7 @@ class ReservationNotifier
         $this->send(to: $reservation['customer_email'], mail: ReservationMail::options($reservation, $this->siteName(), $times, $phone));
     }
 
+    /** @param array<string, mixed> $reservation */
     public function confirmed(array $reservation): void
     {
         $this->send(to: $reservation['customer_email'], mail: ReservationMail::confirmed($reservation, $this->siteName(), $this->icsUrl($reservation), $this->googleUrl($reservation)));
@@ -55,6 +58,7 @@ class ReservationNotifier
     /**
      * @param bool $email tell the customer by email (the default)
      * @param bool $sms also text them, when an SMS provider is installed and the booking has a phone number
+     * @param array<string, mixed> $reservation
      */
     public function changed(array $reservation, bool $email = true, bool $sms = false): void
     {
@@ -74,6 +78,7 @@ class ReservationNotifier
         return false;
     }
 
+    /** @param array<string, mixed> $reservation */
     public function declined(array $reservation, string $message = ''): void
     {
         $phone = \trim((string) ($this->osmium->company()['phone'] ?? ''));
@@ -81,6 +86,7 @@ class ReservationNotifier
         $this->announce(event: 'reservation.declined', reservation: $reservation);
     }
 
+    /** @param array<string, mixed> $reservation */
     public function cancelled(array $reservation, string $message = ''): void
     {
         $phone = \trim((string) ($this->osmium->company()['phone'] ?? ''));
@@ -88,11 +94,13 @@ class ReservationNotifier
         $this->announce(event: 'reservation.cancelled', reservation: $reservation);
     }
 
+    /** @param array<string, mixed> $reservation */
     public function icsUrl(array $reservation): string
     {
         return $this->osmium->config->site->FQDN . '/api/reservations-calendar' . $this->slash() . '?ref=' . \rawurlencode((string) $reservation['reference']);
     }
 
+    /** @param array<string, mixed> $reservation */
     private function googleUrl(array $reservation): string
     {
         $siteName = $this->siteName();
@@ -157,6 +165,7 @@ class ReservationNotifier
         }
     }
 
+    /** @param array<string, mixed> $reservation */
     private function announce(string $event, array $reservation): void
     {
         $hooks = $this->hooks();

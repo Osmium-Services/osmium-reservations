@@ -69,7 +69,7 @@ class ReservationsController extends AdminController
         $this->data['admin']['settings']['notifyEmailsText'] = \implode("\n", $this->data['admin']['settings']['notifyEmails']);
     }
 
-    public function action()
+    public function action(): void
     {
         \header('Content-Type: application/json');
 
@@ -121,7 +121,11 @@ class ReservationsController extends AdminController
     // Reservations
     // =========================================================================
 
-    /** Everything the schedule draws, as it is right now: the Live view asks for this every few seconds */
+    /**
+     * Everything the schedule draws, as it is right now: the Live view asks for this every few seconds
+     *
+     * @return array<string, mixed>
+     */
     private function snapshot(): array
     {
         $db = $this->osmium->dataSource;
@@ -140,6 +144,7 @@ class ReservationsController extends AdminController
     }
 
 
+    /** @return array<string, mixed> */
     private function deleteReservation(int $id): array
     {
         $model = new Reservation($this->osmium->dataSource);
@@ -153,6 +158,7 @@ class ReservationsController extends AdminController
         return ['success' => true, 'id' => $id];
     }
 
+    /** @return array<string, mixed> */
     private function restoreReservation(int $id): array
     {
         $model = new Reservation($this->osmium->dataSource);
@@ -165,6 +171,7 @@ class ReservationsController extends AdminController
         return ['success' => true, 'id' => $id];
     }
 
+    /** @return array<string, mixed> */
     private function permanentlyDelete(int $id): array
     {
         $notAdmin = !$this->isAdmin();
@@ -180,6 +187,7 @@ class ReservationsController extends AdminController
         return ['success' => true, 'id' => $id];
     }
 
+    /** @return array<string, mixed> */
     private function purgeDeleted(): array
     {
         $notAdmin = !$this->isAdmin();
@@ -195,6 +203,10 @@ class ReservationsController extends AdminController
     // Tables and settings
     // =========================================================================
 
+    /**
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
     private function saveTable(array $input): array
     {
         $name = \trim((string) ($input['name'] ?? ''));
@@ -220,6 +232,7 @@ class ReservationsController extends AdminController
         return ['success' => true, 'id' => $savedId];
     }
 
+    /** @return array<string, mixed> */
     private function deleteTable(int $id): array
     {
         $model = new ReservationTable($this->osmium->dataSource);
@@ -235,6 +248,10 @@ class ReservationsController extends AdminController
         return ['success' => true, 'id' => $id];
     }
 
+    /**
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
     private function saveSettings(array $input): array
     {
         $breaks = [];
@@ -272,6 +289,10 @@ class ReservationsController extends AdminController
     // Formatting
     // =========================================================================
 
+    /**
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>
+     */
     private function formatReservation(array $row): array
     {
         $start = new \DateTimeImmutable($row['starts_at']);
@@ -305,6 +326,10 @@ class ReservationsController extends AdminController
         return $end->format('Y-m-d') === $start->format('Y-m-d') ? $end->format('H:i') : '24:00';
     }
 
+    /**
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>
+     */
     private function formatDeleted(array $row): array
     {
         return [
@@ -316,6 +341,10 @@ class ReservationsController extends AdminController
         ];
     }
 
+    /**
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>
+     */
     private function formatTable(array $row): array
     {
         return [
