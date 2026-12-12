@@ -10,7 +10,7 @@ namespace Osmium\Services\OsmiumReservations\Models;
 class ReservationDashboardLinks
 {
     /**
-     * @param array{osmium: object} $payload
+     * @param array{osmium: \Osmium\Core\Osmium} $payload
      * @return array<string, string> the Manage Reservations tile
      */
     public static function quickLink(array $payload): array

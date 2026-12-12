@@ -332,10 +332,12 @@ class ReservationsController extends AdminController
      */
     private function formatDeleted(array $row): array
     {
+        $deletedAt = \strtotime((string) $row['deleted_at']);
+
         return [
             'id' => (int) $row['id'],
             'name' => $row['customer_name'] . ' (' . $row['reference'] . ')',
-            'deletedDate' => \date('d M Y', \strtotime((string) $row['deleted_at'])),
+            'deletedDate' => $deletedAt === false ? '' : \date('d M Y', $deletedAt),
             'changed_by' => $row['changed_by'] ?? null,
             'changed_by_avatar' => $row['changed_by_avatar'] ?? null,
         ];

@@ -10,6 +10,8 @@ namespace Osmium\Services\OsmiumReservations\Models;
  *
  * Only the start must fall inside the bookable hours: guests may still be at the table when the restaurant closes, so
  * the last bookable time is the day's closing time (or a narrower window set for it), not the end of the meal.
+ *
+ * @phpstan-import-type WithHours from ReservationConfig
  */
 class ReservationRules
 {
@@ -58,7 +60,7 @@ class ReservationRules
      *
      * @return array{startsAt: string, endsAt: string}
      * @throws \InvalidArgumentException
-     * @param array<string, mixed> $config
+     * @param WithHours $config
      */
     public static function staffSlot(array $config, \DateTimeImmutable $start): array
     {

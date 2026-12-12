@@ -44,6 +44,7 @@ class Reservations
     public function pullNotice(?array &$session = null): ?array
     {
         $session ??= $_SESSION;
+        /** @var array{status: string, message: string}|null $notice */
         $notice = $session[self::NOTICE_KEY] ?? null;
         unset($session[self::NOTICE_KEY]);
         $this->clearSessionNotice();

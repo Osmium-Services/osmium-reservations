@@ -13,6 +13,7 @@ namespace Osmium\Services\OsmiumReservations\Models;
 class ReservationDesk
 {
     /**
+     * @param \Osmium\Core\Osmium $osmium
      * @param \Closure|null $log called with (string $action, int $id, string $name) for each change, for the admin changelog
      */
     public function __construct(private object $osmium, private ?\Closure $log = null)
@@ -31,7 +32,7 @@ class ReservationDesk
      *
      * @return string the notice to show the customer
      * @throws \InvalidArgumentException a message fit for the customer
-     * @param array<string, mixed> $request
+     * @param array{partySize: int, date: string, time: string, name: string, email: string, phone: ?string, notes: ?string} $request
      */
     public function acceptRequest(array $request, \DateTimeImmutable $now): string
     {

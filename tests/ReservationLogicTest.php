@@ -19,6 +19,8 @@ require_once __DIR__ . '/../models/ReservationRules.php';
 
 /**
  * The rules, request cleaning, calendar file and email words: everything that needs no database.
+ *
+ * @phpstan-import-type WithHours from ReservationConfig
  */
 class ReservationLogicTest extends TestCase
 {
@@ -28,7 +30,7 @@ class ReservationLogicTest extends TestCase
     /**
      * Open Monday to Saturday 12:00 to 21:00 with a break from 14:30 to 18:00 on Mondays; closed Sundays
      *
-     * @return array<string, mixed>
+     * @return WithHours
      */
     private function config(): array
     {
@@ -39,7 +41,7 @@ class ReservationLogicTest extends TestCase
     }
 
     /**
-     * @param array<string, mixed>|null $config
+     * @param WithHours|null $config
      * @return array<string, mixed>
      */
     private function slot(string $date, string $time, ?array $config = null): array

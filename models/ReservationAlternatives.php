@@ -7,6 +7,8 @@ namespace Osmium\Services\OsmiumReservations\Models;
 /**
  * What a good host would say when there is no table for the time asked for: the nearest times the same day when there
  * is one for the same number of people. All text is written for the customer.
+ *
+ * @phpstan-import-type WithHours from ReservationConfig
  */
 class ReservationAlternatives
 {
@@ -19,7 +21,7 @@ class ReservationAlternatives
     private int $excludeId = 0;
 
     /**
-     * @param array<string, mixed> $config the rules from ReservationConfig::get() (with hours)
+     * @param WithHours $config the rules from ReservationConfig::get() (with hours)
      */
     public function __construct(private Reservation $reservations, private array $config, private \DateTimeImmutable $now)
     {
@@ -28,7 +30,7 @@ class ReservationAlternatives
     /** Free means some enabled table with enough seats has no confirmed reservation overlapping the time (or its turnaround) */
     public function isFree(int $partySize, string $startsAt, string $endsAt): bool
     {
-        return $this->reservations->findFreeTable(partySize: $partySize, startsAt: $startsAt, endsAt: $endsAt, excludeId: $this->excludeId, turnaroundMinutes: (int) ($this->config['turnaroundMinutes'] ?? 0)) !== null;
+        return $this->reservations->findFreeTable(partySize: $partySize, startsAt: $startsAt, endsAt: $endsAt, excludeId: $this->excludeId, turnaroundMinutes: (int) $this->config['turnaroundMinutes']) !== null;
     }
 
     /** The refusal to show the customer, with what else could work */

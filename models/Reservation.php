@@ -58,7 +58,7 @@ class Reservation extends Model
     }
 
     /**
-     * @param array{partySize: int, tableId: ?int, name: string, email: string, phone: ?string, notes: ?string} $request
+     * @param array{partySize: int, tableId?: ?int, name: string, email: string, phone: ?string, notes: ?string} $request
      * @return array{id: int, reference: string}
      */
     public function create(array $request, string $startsAt, string $endsAt): array

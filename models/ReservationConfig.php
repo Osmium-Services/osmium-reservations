@@ -204,7 +204,7 @@ class ReservationConfig
      */
     public static function splitEmails(array|string $input): array
     {
-        $parts = \is_array($input) ? $input : \preg_split('/[\s,;]+/', $input, -1, PREG_SPLIT_NO_EMPTY);
+        $parts = \is_array($input) ? $input : (\preg_split('/[\s,;]+/', $input, -1, PREG_SPLIT_NO_EMPTY) ?: []);
         $valid = [];
         $rejected = [];
         foreach ($parts as $part) {
