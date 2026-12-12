@@ -18,13 +18,14 @@ class Reservations
 {
     private const NOTICE_KEY = 'reservation_notice';
 
+    // @phpstan-ignore property.onlyWritten (constructor signature is the theme-facing API; kept as is)
     public function __construct(private OsmiumPDO $database)
     {
     }
 
     /**
      * @param mixed $companyHours pass $this->osmium->company()['openingHours'] so the hours are the ones in Company > Location
-     * @return array{hours: array<int, array{open: string, close: string}|null>, minNoticeHours: int, maxDaysAhead: int, stepMinutes: int, minParty: int, maxParty: int}
+     * @return array{hours: array<int, array{open: string, close: string, breakStart: ?string, breakEnd: ?string}|null>, windows: array<int, array{start: string, end: string}|null>, breaks: array<int, array{start: string, end: string}|null>, minNoticeHours: int, maxDaysAhead: int, stepMinutes: int, minParty: int, maxParty: int, autoAnswer: bool}
      */
     public function rules(mixed $companyHours = null): array
     {

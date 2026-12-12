@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace Osmium\Services\OsmiumReservations\Models;
 
 /**
+ * @phpstan-type Pair array{start: string, end: string}
+ * @phpstan-type Stored array{windows: array<int, Pair|null>, breaks: array<int, Pair|null>, minNoticeHours: int, maxDaysAhead: int, stepMinutes: int, diningMinutes: int, turnaroundMinutes: int, minParty: int, maxParty: int, autoAnswer: bool, notifyEmails: list<string>}
+ * @phpstan-type WithHours array{hours: array<int, array{open: string, close: string, breakStart: ?string, breakEnd: ?string}|null>, windows: array<int, Pair|null>, breaks: array<int, Pair|null>, minNoticeHours: int, maxDaysAhead: int, stepMinutes: int, diningMinutes: int, turnaroundMinutes: int, minParty: int, maxParty: int, autoAnswer: bool, notifyEmails: list<string>}
+ *
  * The site-wide reservation rules. Opening hours are not kept here: they come from Company > Location
  * (company.openingHours). This service's own settings file (app/config/services/osmium-reservations.json.php) holds an
  * optional break for each weekday (such as lunch), the notice a request needs, how far ahead it may be, the step times
@@ -17,7 +21,7 @@ class ReservationConfig
     public const DAY_NAMES = [1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 7 => 'Sunday'];
 
     /**
-     * @return array{breaks: array<int, array{start: string, end: string}|null>, minNoticeHours: int, maxDaysAhead: int, stepMinutes: int, notifyEmails: list<string>}
+     * @return Stored
      */
     public static function defaults(): array
     {
@@ -41,7 +45,7 @@ class ReservationConfig
      * open/close from the company's opening hours plus the break, if any.
      *
      * @param mixed $companyHours config company.openingHours (array or decoded object)
-     * @return array{hours: array<int, array{open: string, close: string, breakStart: ?string, breakEnd: ?string}|null>, breaks: array, minNoticeHours: int, maxDaysAhead: int, stepMinutes: int, notifyEmails: list<string>}
+     * @return WithHours
      */
     public static function get(string $path = self::PATH, mixed $companyHours = null): array
     {
@@ -52,7 +56,7 @@ class ReservationConfig
     }
 
     /**
-     * @return array{breaks: array, minNoticeHours: int, maxDaysAhead: int, stepMinutes: int, notifyEmails: list<string>}
+     * @return Stored
      */
     public static function stored(string $path = self::PATH): array
     {
@@ -142,6 +146,7 @@ class ReservationConfig
     }
 
     /**
+     * @return Stored
      * @throws \InvalidArgumentException
      */
     public static function validate(array $settings): array

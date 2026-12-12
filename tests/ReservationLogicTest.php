@@ -152,7 +152,7 @@ class ReservationLogicTest extends TestCase
     public function test_bad_settings_are_refused(): void
     {
         $good = ['stepMinutes' => 15, 'diningMinutes' => 90, 'turnaroundMinutes' => 5, 'minParty' => 1, 'maxParty' => 8, 'minNoticeHours' => 2, 'maxDaysAhead' => 90, 'notifyEmails' => ''];
-        $this->assertIsArray(ReservationConfig::validate($good));
+        $this->assertSame(90, ReservationConfig::validate($good)['diningMinutes']);
 
         foreach ([['diningMinutes' => 5], ['diningMinutes' => 600], ['turnaroundMinutes' => 61], ['turnaroundMinutes' => -1], ['minParty' => 0], ['maxParty' => 0], ['minParty' => 5, 'maxParty' => 4], ['stepMinutes' => 7], ['notifyEmails' => 'nonsense']] as $change) {
             try {
