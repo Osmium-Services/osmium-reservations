@@ -38,10 +38,10 @@ class ReservationDesk
     {
         $config = ReservationConfig::get(companyHours: $this->osmium->company()['openingHours'] ?? null);
         $phone = \trim((string) ($this->osmium->company()['phone'] ?? ''));
-        ReservationRules::party(config: $config, partySize: $request['partySize'], largestTable: (new ReservationTable($this->osmium->dataSource))->largestParty(), phone: $phone);
+        ReservationRules::party(config: $config, partySize: $request['partySize'], largestTable: (new ReservationTable($this->database()))->largestParty(), phone: $phone);
         $slot = ReservationRules::slot(config: $config, date: $request['date'], time: $request['time'], now: $now);
 
-        $reservations = new Reservation($this->osmium->dataSource);
+        $reservations = new Reservation($this->database());
         $alternatives = new ReservationAlternatives(reservations: $reservations, config: $config, now: $now);
         $auto = !empty($config['autoAnswer']);
         $notifier = new ReservationNotifier($this->osmium);
@@ -59,16 +59,16 @@ class ReservationDesk
         $id = (int) $created['id'];
 
         if ($taken) {
-            $notifier->requested($reservations->get($id), false);
-            $notifier->options($reservations->get($id), $times);
+            $notifier->requested($this->reload(model: $reservations, id: $id), false);
+            $notifier->options($this->reload(model: $reservations, id: $id), $times);
 
             return 'We are full at that time. We have emailed you the times that are free: please reply to take one.';
         }
 
         $reservations->setTable(id: $id, tableId: (int) $table['id']);
         if ($auto) $reservations->setStatus(id: $id, status: 'confirmed', sequence: 0);
-        $notifier->requested($reservations->get($id), !$auto);
-        if ($auto) $notifier->confirmed($reservations->get($id));
+        $notifier->requested($this->reload(model: $reservations, id: $id), !$auto);
+        if ($auto) $notifier->confirmed($this->reload(model: $reservations, id: $id));
 
         return $auto ? 'Thanks, your table is booked. We have emailed you the details.' : 'Thanks, your request has been sent. We will confirm it by email.';
     }
@@ -80,7 +80,7 @@ class ReservationDesk
      */
     public function confirm(int $id, int $tableId): array
     {
-        $model = new Reservation($this->osmium->dataSource);
+        $model = new Reservation($this->database());
         $reservation = $this->findOpen(model: $model, id: $id, allowed: ['requested'], verb: 'confirmed');
         $alreadyPlaced = $tableId < 1 && $reservation['table_id'] !== null;
         if ($alreadyPlaced) $tableId = (int) $reservation['table_id']; // Put on a table by staff (dragged there): confirm keeps it
@@ -89,7 +89,7 @@ class ReservationDesk
         $model->setTable(id: $id, tableId: (int) $table['id']);
         $model->setStatus(id: $id, status: 'confirmed', sequence: (int) $reservation['ics_sequence']);
         $this->record(action: 'Confirmed', id: $id, name: $reservation['customer_name']);
-        (new ReservationNotifier($this->osmium))->confirmed($model->get($id));
+        (new ReservationNotifier($this->osmium))->confirmed($this->reload(model: $model, id: $id));
 
         return ['success' => true, 'id' => $id];
     }
@@ -101,7 +101,7 @@ class ReservationDesk
      */
     public function seat(int $id): array
     {
-        $model = new Reservation($this->osmium->dataSource);
+        $model = new Reservation($this->database());
         $reservation = $this->findOpen(model: $model, id: $id, allowed: ['confirmed'], verb: 'marked as arrived');
 
         $model->setStatus(id: $id, status: 'seated', sequence: (int) $reservation['ics_sequence']);
@@ -113,12 +113,12 @@ class ReservationDesk
     /** @return array<string, mixed> */
     public function decline(int $id, string $message): array
     {
-        $model = new Reservation($this->osmium->dataSource);
+        $model = new Reservation($this->database());
         $reservation = $this->findOpen(model: $model, id: $id, allowed: ['requested'], verb: 'declined');
 
         $model->setStatus(id: $id, status: 'declined', sequence: (int) $reservation['ics_sequence']);
         $this->record(action: 'Declined', id: $id, name: $reservation['customer_name']);
-        (new ReservationNotifier($this->osmium))->declined(reservation: $model->get($id), message: \mb_substr($message, 0, 1000));
+        (new ReservationNotifier($this->osmium))->declined(reservation: $this->reload(model: $model, id: $id), message: \mb_substr($message, 0, 1000));
 
         return ['success' => true, 'id' => $id];
     }
@@ -126,12 +126,12 @@ class ReservationDesk
     /** @return array<string, mixed> */
     public function cancel(int $id, string $message): array
     {
-        $model = new Reservation($this->osmium->dataSource);
+        $model = new Reservation($this->database());
         $reservation = $this->findOpen(model: $model, id: $id, allowed: ['requested', 'confirmed'], verb: 'cancelled');
 
         $model->setStatus(id: $id, status: 'cancelled', sequence: (int) $reservation['ics_sequence'] + 1);
         $this->record(action: 'Cancelled', id: $id, name: $reservation['customer_name']);
-        (new ReservationNotifier($this->osmium))->cancelled(reservation: $model->get($id), message: \mb_substr($message, 0, 1000));
+        (new ReservationNotifier($this->osmium))->cancelled(reservation: $this->reload(model: $model, id: $id), message: \mb_substr($message, 0, 1000));
 
         return ['success' => true, 'id' => $id];
     }
@@ -145,7 +145,7 @@ class ReservationDesk
      */
     public function createByStaff(array $input): array
     {
-        $db = $this->osmium->dataSource;
+        $db = $this->database();
 
         $name = \trim((string) ($input['name'] ?? ''));
         $nameBad = $name === '' || \mb_strlen($name) > 100;
@@ -176,7 +176,7 @@ class ReservationDesk
         );
         $model->setStatus(id: $created['id'], status: 'confirmed', sequence: 0);
         $this->record(action: 'Created by staff', id: $created['id'], name: $name);
-        (new ReservationNotifier($this->osmium))->confirmed($model->get($created['id']));
+        (new ReservationNotifier($this->osmium))->confirmed($this->reload(model: $model, id: $created['id']));
 
         return ['success' => true, 'id' => $created['id']];
     }
@@ -187,7 +187,7 @@ class ReservationDesk
      */
     public function reschedule(int $id, array $input): array
     {
-        $model = new Reservation($this->osmium->dataSource);
+        $model = new Reservation($this->database());
         $reservation = $model->get($id);
         $missing = $reservation === null || $reservation['deleted_at'] !== null;
         if ($missing) throw new \InvalidArgumentException('Reservation not found');
@@ -223,7 +223,7 @@ class ReservationDesk
         $emailThem = !\array_key_exists('notify_email', $input) || !empty($input['notify_email']);
         $textThem = !empty($input['notify_sms']);
         $tellCustomer = $isConfirmed && $timeChanged;
-        if ($tellCustomer) (new ReservationNotifier($this->osmium))->changed(reservation: $model->get($id), email: $emailThem, sms: $textThem);
+        if ($tellCustomer) (new ReservationNotifier($this->osmium))->changed(reservation: $this->reload(model: $model, id: $id), email: $emailThem, sms: $textThem);
 
         return ['success' => true, 'id' => $id];
     }
@@ -294,7 +294,7 @@ class ReservationDesk
             return $free;
         }
 
-        $table = (new ReservationTable($this->osmium->dataSource))->get($tableId);
+        $table = (new ReservationTable($this->database()))->get($tableId);
         $unusable = $table === null || !$table['enabled'];
         if ($unusable) throw new \InvalidArgumentException('Choose a table that is switched on');
 
@@ -324,4 +324,20 @@ class ReservationDesk
         return new NoTableException($message, $times);
     }
 
+    private function database(): \Osmium\Core\Library\OsmiumPDO
+    {
+        $database = $this->osmium->dataSource;
+        if ($database === null) throw new \LogicException('The data source is not ready');
+
+        return $database;
+    }
+
+    /** @return array<string, mixed> the record as it now stands, to tell the customer about */
+    private function reload(Reservation $model, int $id): array
+    {
+        $record = $model->get($id);
+        if ($record === null) throw new \InvalidArgumentException('Reservation not found');
+
+        return $record;
+    }
 }

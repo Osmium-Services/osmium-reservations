@@ -32,7 +32,7 @@ class ReservationNotifier
         $siteName = $this->siteName();
         if ($tellCustomer) $this->send(to: $reservation['customer_email'], mail: ReservationMail::received($reservation, $siteName));
 
-        $adminUrl = $this->osmium->config->site->FQDN . '/' . $this->osmium->config->site->adminPath . '/reservations' . $this->slash();
+        $adminUrl = $this->config()->site->FQDN . '/' . $this->config()->site->adminPath . '/reservations' . $this->slash();
         $team = ReservationMail::requestForTeam(reservation: $reservation, siteName: $siteName, adminUrl: $adminUrl);
         foreach (ReservationConfig::get()['notifyEmails'] as $email) {
             $this->send(to: $email, mail: $team);
@@ -100,7 +100,7 @@ class ReservationNotifier
     /** @param array<string, mixed> $reservation */
     public function icsUrl(array $reservation): string
     {
-        return $this->osmium->config->site->FQDN . '/api/reservations-calendar' . $this->slash() . '?ref=' . \rawurlencode((string) $reservation['reference']);
+        return $this->config()->site->FQDN . '/api/reservations-calendar' . $this->slash() . '?ref=' . \rawurlencode((string) $reservation['reference']);
     }
 
     /** @param array<string, mixed> $reservation */
@@ -119,12 +119,12 @@ class ReservationNotifier
     /** The site's own habit for the end of a URL: the web server redirects the other form */
     private function slash(): string
     {
-        return ($this->osmium->config->site->urlTrailingSlash ?? false) ? '/' : '';
+        return ($this->config()->site->urlTrailingSlash ?? false) ? '/' : '';
     }
 
     private function siteName(): string
     {
-        return (string) $this->osmium->config->site->name;
+        return (string) $this->config()->site->name;
     }
 
     /**
@@ -136,7 +136,7 @@ class ReservationNotifier
         if ($noAddress) return;
 
         try {
-            $result = MailerFactory::make($this->osmium->config)->send(
+            $result = MailerFactory::make($this->config())->send(
                 recipients: [['email' => $to]],
                 subject: $mail['subject'],
                 htmlBody: $mail['html'],
@@ -150,7 +150,7 @@ class ReservationNotifier
 
     private function hooks(): ServiceHooks
     {
-        return new ServiceHooks(new ServiceLoader(new ServiceModel($this->osmium->dataSource)));
+        return new ServiceHooks(new ServiceLoader(new ServiceModel($this->database())));
     }
 
     /** A text to the customer through whichever SMS provider is installed; a failure is logged and never stops the change */
@@ -172,6 +172,22 @@ class ReservationNotifier
     private function announce(string $event, array $reservation): void
     {
         $hooks = $this->hooks();
-        $hooks->dispatch($event, ['reservation' => $reservation, 'reservationId' => (int) $reservation['id'], 'dataSource' => $this->osmium->dataSource, 'osmium' => $this->osmium]);
+        $hooks->dispatch($event, ['reservation' => $reservation, 'reservationId' => (int) $reservation['id'], 'dataSource' => $this->database(), 'osmium' => $this->osmium]);
+    }
+
+    private function database(): \Osmium\Core\Library\OsmiumPDO
+    {
+        $database = $this->osmium->dataSource;
+        if ($database === null) throw new \LogicException('The data source is not ready');
+
+        return $database;
+    }
+
+    private function config(): \Osmium\Core\Config
+    {
+        $config = $this->osmium->config;
+        if ($config === null) throw new \LogicException('The site config is not loaded');
+
+        return $config;
     }
 }

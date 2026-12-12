@@ -50,6 +50,17 @@ class ReservationsDbTest extends DatabaseTestCase
         return $made['id'];
     }
 
+    /**
+     * @param array<string, mixed>|null $row
+     * @return array<string, mixed>
+     */
+    private function found(?array $row): array
+    {
+        $this->assertNotNull($row);
+
+        return $row;
+    }
+
     public function test_a_request_is_stored_as_requested_with_a_unique_reference(): void
     {
         $reservations = new Reservation($this->db);
@@ -57,13 +68,13 @@ class ReservationsDbTest extends DatabaseTestCase
         $first = $reservations->create($this->request(4), '2026-11-05 19:00:00', '2026-11-05 20:30:00');
         $second = $reservations->create($this->request(2, null, 'sam@example.com'), '2026-11-05 19:00:00', '2026-11-05 20:30:00');
 
-        $row = $reservations->get($first['id']);
+        $row = $this->found($reservations->get($first['id']));
         $this->assertSame('requested', $row['status']);
         $this->assertSame(4, (int) $row['party_size']);
         $this->assertNull($row['table_id']);
         $this->assertSame(10, \strlen($first['reference']));
         $this->assertNotSame($first['reference'], $second['reference']);
-        $this->assertSame($first['id'], (int) $reservations->getByReference($first['reference'])['id']);
+        $this->assertSame($first['id'], (int) $this->found($reservations->getByReference($first['reference']))['id']);
     }
 
     public function test_the_same_person_asking_twice_for_the_same_time_is_a_duplicate(): void
@@ -83,9 +94,9 @@ class ReservationsDbTest extends DatabaseTestCase
         $four = $this->table('zzMid', 4);
         $two = $this->table('zzSmall', 2);
 
-        $this->assertSame($two, (int) $reservations->findFreeTable(2, '2026-11-05 19:00:00', '2026-11-05 20:30:00')['id']);
-        $this->assertSame($four, (int) $reservations->findFreeTable(3, '2026-11-05 19:00:00', '2026-11-05 20:30:00')['id']);
-        $this->assertSame($four, (int) $reservations->findFreeTable(4, '2026-11-05 19:00:00', '2026-11-05 20:30:00')['id']);
+        $this->assertSame($two, (int) $this->found($reservations->findFreeTable(2, '2026-11-05 19:00:00', '2026-11-05 20:30:00'))['id']);
+        $this->assertSame($four, (int) $this->found($reservations->findFreeTable(3, '2026-11-05 19:00:00', '2026-11-05 20:30:00'))['id']);
+        $this->assertSame($four, (int) $this->found($reservations->findFreeTable(4, '2026-11-05 19:00:00', '2026-11-05 20:30:00'))['id']);
         $this->assertNull($reservations->findFreeTable(7, '2026-11-05 19:00:00', '2026-11-05 20:30:00'));
     }
 
@@ -122,7 +133,7 @@ class ReservationsDbTest extends DatabaseTestCase
         $id = $this->confirmed($reservations, 2, $table, '2026-11-05 19:00:00', '2026-11-05 20:30:00');
 
         $this->assertNull($reservations->findFreeTable(2, '2026-11-05 19:00:00', '2026-11-05 20:30:00'));
-        $this->assertSame($table, (int) $reservations->findFreeTable(2, '2026-11-05 19:00:00', '2026-11-05 20:30:00', $id)['id']);
+        $this->assertSame($table, (int) $this->found($reservations->findFreeTable(2, '2026-11-05 19:00:00', '2026-11-05 20:30:00', $id))['id']);
         $this->assertNull($reservations->findOverlap(excludeId: $id, tableId: $table, startsAt: '2026-11-05 19:00:00', endsAt: '2026-11-05 20:30:00'));
 
         $reservations->setStatus(id: $id, status: 'cancelled', sequence: 1);
@@ -138,7 +149,7 @@ class ReservationsDbTest extends DatabaseTestCase
 
         $clash = $reservations->findOverlap(excludeId: 0, tableId: $table, startsAt: '2026-11-05 19:00:00', endsAt: '2026-11-05 21:00:00');
 
-        $this->assertSame($first, (int) $clash['id']);
+        $this->assertSame($first, (int) $this->found($clash)['id']);
     }
 
     public function test_a_party_that_has_arrived_still_holds_its_table(): void
@@ -149,9 +160,9 @@ class ReservationsDbTest extends DatabaseTestCase
 
         $reservations->setStatus(id: $id, status: 'seated', sequence: 0);
 
-        $this->assertSame('seated', $reservations->get($id)['status']);
+        $this->assertSame('seated', $this->found($reservations->get($id))['status']);
         $this->assertNull($reservations->findFreeTable(2, '2026-11-05 19:30:00', '2026-11-05 21:00:00'));
-        $this->assertSame($id, (int) $reservations->findOverlap(excludeId: 0, tableId: $table, startsAt: '2026-11-05 19:30:00', endsAt: '2026-11-05 21:00:00')['id']);
+        $this->assertSame($id, (int) $this->found($reservations->findOverlap(excludeId: 0, tableId: $table, startsAt: '2026-11-05 19:30:00', endsAt: '2026-11-05 21:00:00'))['id']);
         $this->assertTrue($reservations->isDuplicate('pat@example.com', '2026-11-05 19:00:00'));
     }
 

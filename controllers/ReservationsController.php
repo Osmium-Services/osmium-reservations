@@ -30,7 +30,7 @@ class ReservationsController extends AdminController
 
     public function index(): void
     {
-        $db = $this->osmium->dataSource;
+        $db = $this->database();
         $reservations = new Reservation($db);
 
         $this->data['admin']['isAdmin'] = $this->isAdmin();
@@ -49,7 +49,7 @@ class ReservationsController extends AdminController
      */
     public function settings(): void
     {
-        $db = $this->osmium->dataSource;
+        $db = $this->database();
 
         $this->data['admin']['isAdmin'] = $this->isAdmin();
         $this->data['admin']['lists'] = require __DIR__ . '/../lists/reservations.php';
@@ -128,7 +128,7 @@ class ReservationsController extends AdminController
      */
     private function snapshot(): array
     {
-        $db = $this->osmium->dataSource;
+        $db = $this->database();
 
         return [
             'success' => true,
@@ -147,7 +147,7 @@ class ReservationsController extends AdminController
     /** @return array<string, mixed> */
     private function deleteReservation(int $id): array
     {
-        $model = new Reservation($this->osmium->dataSource);
+        $model = new Reservation($this->database());
         $reservation = $model->get($id);
         $missing = $reservation === null || $reservation['deleted_at'] !== null;
         if ($missing) throw new \InvalidArgumentException('Reservation not found');
@@ -161,7 +161,7 @@ class ReservationsController extends AdminController
     /** @return array<string, mixed> */
     private function restoreReservation(int $id): array
     {
-        $model = new Reservation($this->osmium->dataSource);
+        $model = new Reservation($this->database());
         $reservation = $model->get($id);
         if (!$reservation) throw new \InvalidArgumentException('Reservation not found');
 
@@ -177,7 +177,7 @@ class ReservationsController extends AdminController
         $notAdmin = !$this->isAdmin();
         if ($notAdmin) throw new \Exception('Unauthorized');
 
-        $model = new Reservation($this->osmium->dataSource);
+        $model = new Reservation($this->database());
         $reservation = $model->get($id);
         if (!$reservation) throw new \InvalidArgumentException('Reservation not found');
 
@@ -193,7 +193,7 @@ class ReservationsController extends AdminController
         $notAdmin = !$this->isAdmin();
         if ($notAdmin) throw new \Exception('Unauthorized');
 
-        $count = (new Reservation($this->osmium->dataSource))->purgeDeleted();
+        $count = (new Reservation($this->database()))->purgeDeleted();
         $this->admin->model->changelog->log(description: "Purged {$count} deleted reservation(s)", recordType: self::RECORD_TYPE, recordId: 0);
 
         return ['success' => true, 'count' => $count];
@@ -217,7 +217,7 @@ class ReservationsController extends AdminController
         $seatsBad = $seats < 1 || $seats > 100;
         if ($seatsBad) throw new \InvalidArgumentException('Seats must be between 1 and 100');
 
-        $model = new ReservationTable($this->osmium->dataSource);
+        $model = new ReservationTable($this->database());
         $id = (int) ($input['id'] ?? 0);
         $enabled = !empty($input['enabled']);
         $sortOrder = \max(0, (int) ($input['sort_order'] ?? 0));
@@ -235,7 +235,7 @@ class ReservationsController extends AdminController
     /** @return array<string, mixed> */
     private function deleteTable(int $id): array
     {
-        $model = new ReservationTable($this->osmium->dataSource);
+        $model = new ReservationTable($this->database());
         $table = \array_values(\array_filter($model->listAll(), static fn(array $row): bool => (int) $row['id'] === $id))[0] ?? null;
         if ($table === null) throw new \InvalidArgumentException('Not found');
 
@@ -379,5 +379,13 @@ class ReservationsController extends AdminController
             recordType: self::RECORD_TYPE,
             recordId: $id,
         );
+    }
+
+    private function database(): \Osmium\Core\Library\OsmiumPDO
+    {
+        $database = $this->osmium->dataSource;
+        if ($database === null) throw new \LogicException('The data source is not ready');
+
+        return $database;
     }
 }
